@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Different Coefficients, Same Prices · MATH 304</title>
+<meta name="description" content="Interactive companion for Part 4: finding the rank by hand and why different regression coefficients give the same house-price predictions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  :root{
+    --ivory:#F5F1E8; --paper:#FBF8F1; --sand:#ECE5D5; --navy:#1B2341; --blue:#3E5BD8;
+    --orange:#C9784A; --orange-ink:#A3542A; --ink2:#4A4F66; --line:#DCD4C2;
+    --blue-tint:#E4E9FA; --orange-tint:#F6E5D9; --on-navy:#C9D0EA;
+    --serif:'DM Serif Display',Georgia,serif; --sans:'Inter',system-ui,-apple-system,Segoe UI,Arial,sans-serif;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ivory);color:var(--navy);font-family:var(--sans);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--blue)}
+  .corner-tl{position:fixed;left:0;top:0;width:44px;height:44px;z-index:5;pointer-events:none}
+  .corner-br{position:fixed;right:0;bottom:0;width:64px;height:64px;z-index:5;pointer-events:none}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:4;background:rgba(245,241,232,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+  nav .wrap::-webkit-scrollbar{display:none}
+  nav a{flex:0 0 auto;text-decoration:none;font-size:14px;font-weight:600;color:var(--navy);padding:7px 14px;border-radius:999px;background:var(--paper);border:1px solid var(--line)}
+  nav a:hover,nav a:focus-visible{background:var(--blue-tint);border-color:var(--blue)}
+
+  /* hero */
+  header.hero{padding:56px 0 36px}
+  .kicker{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin:0}
+  .kicker .tag{color:var(--orange-ink);margin-left:14px}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(38px,7vw,68px);line-height:1.04;margin:14px 0 0}
+  .sub{font-size:clamp(17px,2.4vw,21px);color:var(--ink2);margin:14px 0 0;max-width:720px}
+  .rule{width:56px;height:4px;background:var(--orange);margin:22px 0 0;border-radius:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{font-size:13px;font-weight:600;background:var(--blue-tint);color:var(--navy);border-radius:999px;padding:5px 12px}
+
+  section.block{padding:44px 0;border-top:1px solid var(--line)}
+  section.block.alt{background:var(--sand)}
+  h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.6vw,44px);line-height:1.1;margin:8px 0 6px}
+  .lead{color:var(--ink2);margin:0 0 22px;max-width:760px}
+
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .card.navy{background:var(--navy);border-color:var(--navy);color:var(--paper)}
+  .card.edge-b{border-left:6px solid var(--blue)}
+  .card.edge-o{border-left:6px solid var(--orange)}
+  .card h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0 0 8px;font-weight:700}
+  .card.navy h3{color:#F2B48C}
+  .card h3.o{color:var(--orange-ink)}
+  .grid2{display:grid;grid-template-columns:1fr;gap:16px}
+  @media (min-width:820px){.grid2{grid-template-columns:1fr 1fr}}
+  .math{font-family:var(--mono);font-weight:500}
+  .cb{color:var(--blue)} .co{color:var(--orange-ink)} .muted{color:var(--ink2)}
+  .note{font-size:14px;color:var(--ink2)}
+
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--ink2);margin:0 0 14px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:13px;height:13px;border-radius:4px;display:inline-block}
+
+  /* matrix */
+  .matwrap{display:flex;justify-content:center;overflow-x:auto;padding:6px 0}
+  table.mat{border-collapse:separate;border-spacing:0;font-family:var(--mono);font-size:clamp(16px,3.6vw,24px);border-left:3px solid var(--navy);border-right:3px solid var(--navy);border-radius:10px}
+  table.mat td{padding:6px clamp(8px,2vw,16px);text-align:right;transition:background .35s,color .35s}
+  table.mat tr{transition:background .35s}
+  td.c1{color:var(--navy)} td.c2{color:var(--blue)} td.c3{color:var(--orange-ink)}
+  tr.changed td{background:var(--blue-tint)}
+  tr.zero td{background:var(--orange-tint);color:#9C8F7A}
+  td.pv{font-weight:700;box-shadow:inset 0 0 0 3px var(--orange);border-radius:999px}
+  td.pv.c2{box-shadow:inset 0 0 0 3px var(--blue)}
+  .colhead td{font-family:var(--sans);font-size:13px;font-weight:700;text-align:right;padding-bottom:2px}
+
+  .stepper{display:grid;gap:16px}
+  @media (min-width:820px){.stepper{grid-template-columns:1.2fr 1fr}}
+  .op{display:inline-block;font-family:var(--mono);font-size:18px;background:var(--blue-tint);border-radius:10px;padding:6px 12px;margin:0 0 10px}
+  .dots{display:flex;gap:6px;margin:14px 0 0}
+  .dots i{width:28px;height:6px;border-radius:3px;background:var(--line);display:block}
+  .dots i.on{background:var(--blue)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  button{font:600 15px var(--sans);border-radius:999px;padding:10px 18px;border:2px solid var(--navy);background:var(--navy);color:var(--paper);cursor:pointer;min-height:44px}
+  button.ghost{background:transparent;color:var(--navy)}
+  button.o{background:var(--orange-ink);border-color:var(--orange-ink)}
+  button.b{background:var(--blue);border-color:var(--blue)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  .result{display:none}
+  .result.show{display:block;animation:rise .5s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .big{font-family:var(--serif);font-size:clamp(34px,6vw,52px);line-height:1.05;margin:2px 0 6px}
+
+  /* explorer */
+  .seg{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:16px;flex-wrap:wrap}
+  .seg button{border:none;background:transparent;color:var(--navy);padding:8px 14px;min-height:40px}
+  .seg button[aria-pressed="true"]{background:var(--navy);color:var(--paper)}
+  .slider{margin:12px 0 4px}
+  .slider label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:15px}
+  .slider output{font-family:var(--mono);font-size:16px}
+  input[type=range]{width:100%;accent-color:var(--blue);height:32px}
+  input[type=range].o{accent-color:var(--orange-ink)}
+  input[type=range]:disabled{opacity:.55}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .presets button{padding:7px 14px;font-size:14px;min-height:38px}
+  .kv{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-family:var(--mono);font-size:16px;margin-top:8px}
+  .badge{font-family:var(--sans);font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px}
+  .badge.ok{background:var(--blue-tint);color:var(--blue)}
+  .badge.bad{background:var(--orange-tint);color:var(--orange-ink)}
+  .bars{display:grid;gap:12px;margin-top:6px}
+  .bar{display:grid;grid-template-columns:88px 1fr 92px;gap:10px;align-items:center;font-size:14px}
+  .track{position:relative;height:26px;background:var(--sand);border-radius:8px;overflow:hidden}
+  .fill{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:8px;transition:width .25s,background .25s}
+  .fill.off{background:var(--orange)}
+  .target{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--navy)}
+  .bar .val{font-family:var(--mono);text-align:right}
+  svg text{font-family:var(--mono)}
+  .plotbox{width:100%;max-width:520px;margin:0 auto;display:block}
+  .house{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+  .house input{width:110px;font:500 18px var(--mono);padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--navy)}
+
+  /* toggle */
+  .switch{display:inline-flex;align-items:center;gap:12px;font-weight:600;cursor:pointer;margin-bottom:16px}
+  .switch input{appearance:none;width:54px;height:30px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .25s}
+  .switch input::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--paper);transition:transform .25s}
+  .switch input:checked{background:var(--orange-ink)}
+  .switch input:checked::after{transform:translateX(24px)}
+  table.stats{width:100%;border-collapse:collapse;font-size:15px}
+  table.stats td,table.stats th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}
+  table.stats td:last-child{text-align:right;font-family:var(--mono);font-weight:700}
+
+  /* quiz */
+  .q{margin-bottom:16px}
+  .q p.qt{font-weight:700;margin:0 0 10px}
+  .opts{display:grid;gap:8px}
+  .opts button{text-align:left;background:var(--paper);color:var(--navy);border:2px solid var(--line);border-radius:12px;font-weight:500}
+  .opts button.right{border-color:var(--blue);background:var(--blue-tint)}
+  .opts button.wrong{border-color:var(--orange);background:var(--orange-tint)}
+  .fb{font-size:15px;margin:8px 0 0;min-height:1.4em}
+
+  footer{background:var(--navy);color:var(--on-navy);padding:40px 0 70px;font-size:15px}
+  footer h2{color:var(--paper);font-size:30px}
+  footer a{color:#9FB2F5}
+  footer ol{padding-left:20px}
+  footer li{margin-bottom:10px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg class="corner-tl" viewBox="0 0 44 44" aria-hidden="true"><path d="M0 0H44L0 44Z" fill="#3E5BD8"/></svg>
+<svg class="corner-br" viewBox="0 0 64 64" aria-hidden="true"><path d="M64 16V64H16Z" fill="#1B2341"/><path d="M0 64 18 46V64Z" fill="#3E5BD8"/></svg>
+
+<nav aria-label="Sections"><div class="wrap">
+  <a href="#rank">1 · Rank by hand</a>
+  <a href="#explore">2 · Coefficient explorer</a>
+  <a href="#remove">3 · Remove the copy</a>
+  <a href="#quiz">4 · Quick check</a>
+  <a href="#sources">Sources</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <p class="kicker">MATH 304 · Part 4<span class="tag">Interactive companion</span></p>
+  <h1>Different Coefficients.<br>Same Prices.</h1>
+  <p class="sub">Three houses, one area measured twice (m² and ft²). Try the rank yourself, then move the regression coefficients and watch the predictions.</p>
+  <div class="rule"></div>
+  <div class="chips"><span class="chip">Rank</span><span class="chip">Linear dependence</span><span class="chip">Nullspace</span><span class="chip">Linear regression</span></div>
+</div></header>
+
+<!-- 1. RANK BY HAND -->
+<section class="block alt" id="rank"><div class="wrap">
+  <p class="kicker">Step 1<span class="tag">Worked example</span></p>
+  <h2>Find the rank by hand</h2>
+  <p class="lead">Press <b>Next step</b> to row-reduce the design matrix X and count the pivots.</p>
+  <div class="stepper">
+    <div class="card">
+      <div class="legend">
+        <span><i class="sw" style="background:var(--navy)"></i>Intercept</span>
+        <span><i class="sw" style="background:var(--blue)"></i>Area (m²)</span>
+        <span><i class="sw" style="background:var(--orange-ink)"></i>Area (ft²) = 10.764 × m²</span>
+      </div>
+      <div class="matwrap"><table class="mat" id="rrMat" aria-label="Design matrix"></table></div>
+      <div class="dots" id="rrDots" aria-hidden="true"></div>
+    </div>
+    <div class="card edge-b">
+      <h3 id="rrTitle">Start</h3>
+      <p class="op" id="rrOp">X</p>
+      <p id="rrText" aria-live="polite" style="margin:0"></p>
+      <div class="btns">
+        <button class="ghost" id="rrBack">Back</button>
+        <button class="b" id="rrNext">Next step</button>
+        <button class="ghost" id="rrReset">Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="card navy result" id="rrResult" style="margin-top:16px">
+    <h3>Result</h3>
+    <p class="big">rank(X) = 2 &lt; 3</p>
+    <p style="margin:0;color:var(--on-navy)">Two pivots, so dim Col(X) = 2. We do not need RREF to count them. The ft² column adds no new direction: it is 10.764 times the m² column.</p>
+  </div>
+  <p class="note" style="margin-top:14px">Source: MIT OCW 18.06SC, “Independence, Basis, and Dimension”.</p>
+</div></section>
+
+<!-- 2. EXPLORER -->
+<section class="block" id="explore"><div class="wrap">
+  <p class="kicker">Step 2<span class="tag">Linear regression</span></p>
+  <h2>Coefficient explorer</h2>
+  <p class="lead">The model is <span class="math">ŷ = β₀ + β₁a + β₂f</span> with <span class="math">f = k·a</span>, k = 10.764. So <span class="math">ŷ = β₀ + (β₁ + kβ₂)·a</span>. Only the combined effect <span class="math">β₁ + kβ₂</span> matters. β₀ stays at 100.</p>
+
+  <div class="seg" role="group" aria-label="Mode">
+    <button id="modeLink" aria-pressed="true">Keep β₁ + kβ₂ = 2</button>
+    <button id="modeFree" aria-pressed="false">Move freely</button>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Coefficients</h3>
+      <div class="slider">
+        <label for="b1">β₁ (m² coefficient) <output id="b1o"></output></label>
+        <input type="range" id="b1" min="-1" max="3" step="0.01" value="2">
+      </div>
+      <div class="slider">
+        <label for="b2">β₂ (ft² coefficient) <output id="b2o"></output></label>
+        <input type="range" class="o" id="b2" min="-0.1" max="0.3" step="0.0005" value="0">
+      </div>
+      <div class="presets">
+        <button class="b" id="pA">Model A: (100, 2, 0)</button>
+        <button class="o" id="pB">Model B: (100, 1, 1/k)</button>
+      </div>
+      <div class="kv" style="margin-top:16px">
+        <span>β₁ + kβ₂ = <b id="comb"></b></span>
+        <span class="badge ok" id="combBadge"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>All models on one line</h3>
+      <svg class="plotbox" viewBox="0 0 520 300" role="img" aria-label="Plot of beta1 against beta2. The line beta1 + k beta2 = 2 holds every model with the same predictions. The dot is the current model.">
+        <rect x="0" y="0" width="520" height="300" fill="none"/>
+        <g stroke="#DCD4C2" stroke-width="1">
+          <line x1="60" y1="250" x2="500" y2="250"/><line x1="60" y1="20" x2="60" y2="250"/>
+        </g>
+        <line x1="60" y1="250" x2="505" y2="250" stroke="#1B2341" stroke-width="2"/>
+        <line id="xAxisZero" x1="170" y1="20" x2="170" y2="268" stroke="#1B2341" stroke-width="2"/>
+        <line id="yAxisZero" x1="60" y1="20" x2="500" y2="20" stroke="none"/>
+        <line id="theLine" stroke="#1B2341" stroke-width="4" stroke-linecap="round"/>
+        <line id="guide" stroke="#C9784A" stroke-width="2" stroke-dasharray="4 5"/>
+        <circle id="ptA" r="7" fill="#3E5BD8"/>
+        <circle id="ptB" r="7" fill="#C9784A"/>
+        <circle id="pt" r="11" fill="#1B2341" stroke="#FBF8F1" stroke-width="3"/>
+        <text id="lblLine" font-size="14" fill="#1B2341">β₁ + kβ₂ = 2</text>
+        <text x="492" y="272" font-size="14" fill="#1B2341">β₁</text>
+        <text id="lblB2" font-size="14" fill="#1B2341">β₂</text>
+        <g id="ticks" font-size="12" fill="#4A4F66"></g>
+      </svg>
+      <p class="note" style="margin:6px 0 0"><span style="color:var(--blue);font-weight:700">●</span> Model A &nbsp; <span style="color:var(--orange-ink);font-weight:700">●</span> Model B &nbsp; <b>●</b> your model</p>
+    </div>
+
+    <div class="card">
+      <h3>Predicted prices (thousand SAR)</h3>
+      <div class="bars" id="bars"></div>
+      <p class="note" style="margin:12px 0 0">Black mark = the price in our data. Sum of squared errors: <b class="math" id="sse"></b></p>
+    </div>
+
+    <div class="card edge-o">
+      <h3 class="o">Try a new house</h3>
+      <div class="house">
+        <label for="area" style="font-weight:600">Area a =</label>
+        <input id="area" type="number" min="1" max="1000" step="1" value="120" inputmode="numeric"> <span>m²</span>
+      </div>
+      <p class="math" style="margin:12px 0 4px">f = k·a = <span id="newF"></span> ft²</p>
+      <p class="math" style="margin:0 0 4px">ŷ = <b id="newY"></b></p>
+      <p class="note" id="newNote" style="margin:6px 0 0"></p>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">Prices are made up for illustration; zero error here is a teaching choice, not proof of a real model’s accuracy. Source: scikit-learn, “Ordinary Least Squares”; MIT OCW 18.06SC, “Column Space and Nullspace”.</p>
+</div></section>
+
+<!-- 3. REMOVE -->
+<section class="block alt" id="remove"><div class="wrap">
+  <p class="kicker">Step 3<span class="tag">The fix</span></p>
+  <h2>Remove the copy</h2>
+  <p class="lead">Switch the ft² column off and compare.</p>
+  <label class="switch"><input type="checkbox" id="dropF" role="switch"> <span id="dropLbl">ft² column included</span></label>
+  <div class="grid2">
+    <div class="card">
+      <div class="matwrap"><table class="mat" id="rmMat" aria-label="Design matrix"></table></div>
+    </div>
+    <div class="card">
+      <table class="stats">
+        <tr><td>Columns</td><td id="sCols"></td></tr>
+        <tr><td>Rank</td><td id="sRank"></td></tr>
+        <tr><td>dim N(X) = columns − rank</td><td id="sNull"></td></tr>
+        <tr><td>Coefficients</td><td id="sUniq"></td></tr>
+        <tr><td>Predictions</td><td>300, 400, 500</td></tr>
+      </table>
+      <p class="note" id="rmNote" style="margin:12px 0 0"></p>
+    </div>
+  </div>
+</div></section>
+
+<!-- 4. QUIZ -->
+<section class="block" id="quiz"><div class="wrap">
+  <p class="kicker">Step 4<span class="tag">Quick check</span></p>
+  <h2>Test yourself</h2>
+  <div id="quizBox"></div>
+</div></section>
+
+<footer id="sources"><div class="wrap">
+  <h2>Sources</h2>
+  <ol>
+    <li>MIT OpenCourseWare, 18.06SC Linear Algebra (Fall 2011), “Independence, Basis, and Dimension.” <a href="https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/0bbc30e3f1d7933ea07a2d2e9ab050d9_MIT18_06SCF11_Ses1.9sum.pdf">Link</a></li>
+    <li>MIT OpenCourseWare, 18.06SC Linear Algebra (Fall 2011), “Column Space and Nullspace.” <a href="https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/a9361fe289da445a7ca1fe2f88b55ca7_MIT18_06SCF11_Ses1.6sum.pdf">Link</a></li>
+    <li>scikit-learn User Guide, “Linear Models: Ordinary Least Squares.” <a href="https://scikit-learn.org/stable/modules/linear_model.html#ordinary-least-squares">Link</a></li>
+  </ol>
+  <p>The house data and prices are made up for illustration. MATH 304 · Topic 2 group project.</p>
+</div></footer>
+
+<script>
+(() => {
+  const K = 10.764, B0 = 100;
+  const A = [100, 150, 200], F = [1076.4, 1614.6, 2152.8], Y = [300, 400, 500];
+  const fmt = (x, d = 2) => {
+    const v = Math.abs(x) < 1e-9 ? 0 : x;
+    return v.toFixed(d).replace(/\.?0+$/, '') || '0';
+  };
+
+  /* ---------- 1. Row reduction ---------- */
+  const steps = [
+    { t: 'Start', op: 'X', rows: [[1,100,1076.4],[1,150,1614.6],[1,200,2152.8]], ch: [],
+      txt: 'Each row is a house. Columns: intercept, area in m², area in ft².' },
+    { t: 'Step 1a', op: 'R₂ ← R₂ − R₁', rows: [[1,100,1076.4],[0,50,538.2],[1,200,2152.8]], ch: [1],
+      txt: 'Subtract row 1 from row 2. The intercept entry becomes 0.' },
+    { t: 'Step 1b', op: 'R₃ ← R₃ − R₁', rows: [[1,100,1076.4],[0,50,538.2],[0,100,1076.4]], ch: [2],
+      txt: 'Subtract row 1 from row 3. Now column 1 has zeros under the 1.' },
+    { t: 'Step 2', op: 'R₃ ← R₃ − 2R₂', rows: [[1,100,1076.4],[0,50,538.2],[0,0,0]], ch: [2],
+      txt: 'Subtract 2 × row 2 from row 3. The whole row becomes zero.' },
+    { t: 'Count the pivots', op: '2 pivots', rows: [[1,100,1076.4],[0,50,538.2],[0,0,0]], ch: [], piv: true,
+      txt: 'The pivots are 1 and 50. Two pivots, three columns.' }
+  ];
+  let s = 0;
+  const mat = document.getElementById('rrMat'), dots = document.getElementById('rrDots');
+  dots.innerHTML = steps.map(() => '<i></i>').join('');
+  function drawRR() {
+    const st = steps[s];
+    mat.innerHTML = st.rows.map((r, i) => {
+      const zero = r.every(v => v === 0);
+      const cls = [st.ch.includes(i) ? 'changed' : '', zero && s >= 3 ? 'zero' : ''].join(' ');
+      return `<tr class="${cls}">` + r.map((v, j) => {
+        const pv = st.piv && ((i === 0 && j === 0) || (i === 1 && j === 1)) ? ' pv' : '';
+        return `<td class="c${j+1}${pv}">${v}</td>`;
+      }).join('') + '</tr>';
+    }).join('');
+    document.getElementById('rrTitle').textContent = st.t;
+    document.getElementById('rrOp').textContent = st.op;
+    document.getElementById('rrText').textContent = st.txt;
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= s));
+    document.getElementById('rrBack').disabled = s === 0;
+    document.getElementById('rrNext').disabled = s === steps.length - 1;
+    document.getElementById('rrResult').classList.toggle('show', s === steps.length - 1);
+  }
+  document.getElementById('rrNext').onclick = () => { if (s < steps.length - 1) { s++; drawRR(); } };
+  document.getElementById('rrBack').onclick = () => { if (s > 0) { s--; drawRR(); } };
+  document.getElementById('rrReset').onclick = () => { s = 0; drawRR(); };
+  drawRR();
+
+  /* ---------- 2. Explorer ---------- */
+  const b1 = document.getElementById('b1'), b2 = document.getElementById('b2');
+  const mLink = document.getElementById('modeLink'), mFree = document.getElementById('modeFree');
+  let linked = true;
+  // plot mapping: beta1 in [-1,3] -> x in [60,500]; beta2 in [-0.1,0.3] -> y in [250,20]
+  const X = v => 60 + (v + 1) / 4 * 440, Yp = v => 250 - (v + 0.1) / 0.4 * 230;
+  const ln = document.getElementById('theLine');
+  // line beta2 = (2 - beta1)/k, clip to beta1 in [-1, 3]
+  ln.setAttribute('x1', X(-1)); ln.setAttribute('y1', Yp((2 + 1) / K));
+  ln.setAttribute('x2', X(3));  ln.setAttribute('y2', Yp((2 - 3) / K));
+  document.getElementById('xAxisZero').setAttribute('x1', X(0));
+  document.getElementById('xAxisZero').setAttribute('x2', X(0));
+  const yz = Yp(0);
+  document.querySelector('line[x1="60"][y1="250"][x2="505"]').setAttribute('y1', yz);
+  document.querySelector('line[x1="60"][x2="505"]').setAttribute('y2', yz);
+  const lb2 = document.getElementById('lblB2'); lb2.setAttribute('x', X(0) + 8); lb2.setAttribute('y', 30);
+  document.querySelector('text[x="492"]').setAttribute('y', yz - 8);
+  const ll = document.getElementById('lblLine'); ll.setAttribute('x', X(1.25)); ll.setAttribute('y', Yp((2 - 1.25) / K) - 14);
+  document.getElementById('ptA').setAttribute('cx', X(2)); document.getElementById('ptA').setAttribute('cy', Yp(0));
+  document.getElementById('ptB').setAttribute('cx', X(1)); document.getElementById('ptB').setAttribute('cy', Yp(1 / K));
+  document.getElementById('ticks').innerHTML =
+    [-1, 1, 2, 3].map(v => `<text x="${X(v) - (v < 0 ? 0 : 4)}" y="${yz + 18}">${v}</text>`).join('') +
+    [0.1].map(v => `<text x="${X(0) - 36}" y="${Yp(v) + 4}">${v}</text>`).join('');
+
+  const bars = document.getElementById('bars');
+  bars.innerHTML = A.map((a, i) => `<div class="bar"><span>House ${'ABC'[i]} · ${a} m²</span>
+    <div class="track"><div class="fill" id="fill${i}"></div><div class="target" style="left:${Y[i] / 700 * 100}%"></div></div>
+    <span class="val" id="val${i}"></span></div>`).join('');
+
+  function setMode(l) {
+    linked = l;
+    mLink.setAttribute('aria-pressed', l); mFree.setAttribute('aria-pressed', !l);
+    b2.disabled = l;
+    if (l) b2.value = (2 - +b1.value) / K;
+    drawEx();
+  }
+  function drawEx() {
+    let v1 = +b1.value, v2 = +b2.value;
+    if (linked) { v2 = (2 - v1) / K; b2.value = v2; }
+    const comb = v1 + K * v2;
+    document.getElementById('b1o').textContent = fmt(v1);
+    document.getElementById('b2o').textContent = fmt(v2, 4);
+    document.getElementById('comb').textContent = fmt(comb, 3);
+    const ok = Math.abs(comb - 2) < 0.0005;
+    const bd = document.getElementById('combBadge');
+    bd.textContent = ok ? 'Same predictions' : 'Predictions change';
+    bd.className = 'badge ' + (ok ? 'ok' : 'bad');
+    let sse = 0;
+    A.forEach((a, i) => {
+      const yh = B0 + v1 * a + v2 * F[i];
+      sse += (yh - Y[i]) ** 2;
+      const f = document.getElementById('fill' + i);
+      f.style.width = Math.max(0, Math.min(100, yh / 700 * 100)) + '%';
+      f.classList.toggle('off', !ok);
+      document.getElementById('val' + i).textContent = fmt(yh, 1);
+    });
+    document.getElementById('sse').textContent = fmt(sse, 1);
+    const p = document.getElementById('pt');
+    p.setAttribute('cx', Math.max(60, Math.min(500, X(v1))));
+    p.setAttribute('cy', Math.max(20, Math.min(250, Yp(v2))));
+    const g = document.getElementById('guide');
+    g.setAttribute('x1', p.getAttribute('cx')); g.setAttribute('x2', p.getAttribute('cx'));
+    g.setAttribute('y1', p.getAttribute('cy')); g.setAttribute('y2', yz);
+    // new house
+    let a = +document.getElementById('area').value;
+    if (!(a > 0)) a = 0;
+    const fNew = K * a, yNew = B0 + v1 * a + v2 * fNew;
+    document.getElementById('newF').textContent = fmt(fNew, 3);
+    document.getElementById('newY').textContent = fmt(yNew, 2) + ' thousand SAR';
+    document.getElementById('newNote').textContent = ok
+      ? `Same as 100 + 2a = ${fmt(B0 + 2 * a, 2)}: any model on the line agrees for every house with f = k·a.`
+      : `The reduced model 100 + 2a gives ${fmt(B0 + 2 * a, 2)}. Your model is off the line, so it disagrees.`;
+  }
+  b1.addEventListener('input', drawEx);
+  b2.addEventListener('input', drawEx);
+  document.getElementById('area').addEventListener('input', drawEx);
+  mLink.onclick = () => setMode(true);
+  mFree.onclick = () => setMode(false);
+  document.getElementById('pA').onclick = () => { b1.value = 2; b2.value = 0; drawEx(); };
+  document.getElementById('pB').onclick = () => { b1.value = 1; b2.value = 1 / K; drawEx(); };
+  setMode(true);
+
+  /* ---------- 3. Remove the copy ---------- */
+  const drop = document.getElementById('dropF');
+  function drawRm() {
+    const off = drop.checked;
+    const head = `<tr class="colhead"><td style="color:var(--navy)">1</td><td style="color:var(--blue)">m²</td>${off ? '' : '<td style="color:var(--orange-ink)">ft²</td>'}</tr>`;
+    document.getElementById('rmMat').innerHTML = head + A.map((a, i) =>
+      `<tr><td class="c1">1</td><td class="c2">${a}</td>${off ? '' : `<td class="c3">${F[i]}</td>`}</tr>`).join('');
+    document.getElementById('dropLbl').textContent = off ? 'ft² column removed' : 'ft² column included';
+    document.getElementById('sCols').textContent = off ? '2' : '3';
+    document.getElementById('sRank').textContent = '2';
+    document.getElementById('sNull').textContent = off ? '0' : '1';
+    const u = document.getElementById('sUniq');
+    u.textContent = off ? 'Unique' : 'Not unique';
+    u.style.color = off ? 'var(--blue)' : 'var(--orange-ink)';
+    document.getElementById('rmNote').innerHTML = off
+      ? 'Full column rank. Solving by hand gives β₁ = (400 − 300)/(150 − 100) = 2 and β₀ = 100, so the one model is <b class="math">ŷ = 100 + 2a</b>.'
+      : 'Rank 2 with 3 columns: rank deficient. The nullspace is spanned by (0, k, −1), so many β give the same Xβ.';
+  }
+  drop.addEventListener('change', drawRm);
+  drawRm();
+
+  /* ---------- 4. Quiz ---------- */
+  const Q = [
+    { q: 'Why is rank(X) = 2?', o: ['Row reduction leaves two pivots', 'There are three houses', 'The intercept column is zero'], a: 0,
+      e: 'Rank = number of pivots. Row reduction leaves two pivots (1 and 50).' },
+    { q: 'β = (100, 0, 2/k). What does it predict for house A (100 m²)?', o: ['200', '300', '1076.4'], a: 1,
+      e: 'β₁ + kβ₂ = 0 + 2 = 2, so ŷ = 100 + 2(100) = 300, just like Models A and B.' },
+    { q: 'After removing the ft² column, what changes?', o: ['The rank drops from 2 to 1', 'The number of columns drops from 3 to 2', 'The predictions change'], a: 1,
+      e: 'The rank stays 2. With only 2 columns, X has full column rank and β is unique.' }
+  ];
+  document.getElementById('quizBox').innerHTML = Q.map((x, i) => `<div class="card q">
+    <p class="qt">${i + 1}. ${x.q}</p>
+    <div class="opts">${x.o.map((o, j) => `<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div>
+    <p class="fb" id="fb${i}" aria-live="polite"></p></div>`).join('');
+  document.getElementById('quizBox').addEventListener('click', e => {
+    const b = e.target.closest('button[data-q]'); if (!b) return;
+    const i = +b.dataset.q, j = +b.dataset.o, x = Q[i];
+    b.parentElement.querySelectorAll('button').forEach(btn => btn.classList.remove('right', 'wrong'));
+    b.classList.add(j === x.a ? 'right' : 'wrong');
+    document.getElementById('fb' + i).textContent = (j === x.a ? 'Correct. ' : 'Not quite. ') + x.e;
+  });
+})();
+</script>
+</body>
+</html>
